@@ -1,0 +1,7 @@
+beir
+rank-bm25
+sentence-transformers
+numpy
+pandas
+tqdm
+matplotlib
