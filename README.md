@@ -1,2 +1,174 @@
-# Query-Adaptive-Hybrid-Retrieval
-A reproducible study of query-adaptive sparse–dense retrieval fusion using BM25, MiniLM, and RRF on BEIR benchmarks.
+
+# Query-Adaptive Hybrid Retrieval
+
+An empirical study of IDF-based query-adaptive rank fusion for sparse and dense document retrieval.
+
+## 1. Overview
+
+This project investigates whether query-specific lexical characteristics can improve the fusion of sparse and dense retrieval results.
+
+We compare four approaches:
+
+- **BM25:** Lexical retrieval using `rank_bm25`.
+- **Dense Retrieval:** Semantic retrieval using the pretrained `all-MiniLM-L6-v2` model.
+- **Equal-Weight RRF:** Reciprocal Rank Fusion with equal contributions from both retrievers.
+- **Adaptive IDF-RRF:** A query-adaptive fusion method that adjusts retrieval weights using mean query IDF.
+
+The study evaluates document retrieval performance, not downstream language-model answer generation.
+
+
+## 2. Proposed Method
+
+Traditional RRF uses the same fusion weights for every query. Our extension adjusts the weights according to query-specific IDF characteristics.
+
+The fusion score is:
+
+$$
+S(d,q) = \frac{\alpha(q)}{k+r_B(d,q)} + \frac{1-\alpha(q)}{k+r_D(d,q)}
+$$
+
+where:
+
+- $r_B(d,q)$ is the BM25 rank.
+- $r_D(d,q)$ is the dense retrieval rank.
+- $k=60$ is the RRF parameter.
+- $\alpha(q)$ is the query-dependent BM25 weight.
+
+The adaptive weight is calculated as:
+
+$$
+\alpha(q) = \operatorname{clip}\left(0.5+\beta\frac{\overline{\mathrm{IDF}}(q)-\mu}{\sigma},\,0.15,\,0.85\right)
+$$
+
+The parameter $\beta=0.2$ was selected using SciFact development data. The same parameter and normalization statistics were transferred to NFCorpus without tuning on its relevance labels.
+
+
+## 3. Datasets and Experimental Setup
+
+Experiments were conducted on two BEIR benchmarks:
+
+| Dataset | Documents | Test Queries |
+|---|---:|---:|
+| SciFact | 5,183 | 300 |
+| NFCorpus | 3,633 | 323 |
+
+Main settings:
+
+- Embedding model: `sentence-transformers/all-MiniLM-L6-v2`
+- Embedding dimensionality: 384
+- Device: CPU
+- Similarity measure: Cosine similarity
+- Retrieval depth: Top 100
+- RRF parameter: 60
+- Evaluation cutoff: Top 10
+- Metrics: Recall@10, MRR@10, nDCG@10
+
+SciFact also provides 809 labeled training queries. We used 647 for development training and 162 for development validation, with random seed 42.
+
+## 4. Main Experimental Results
+
+### SciFact
+
+| Method | Recall@10 | MRR@10 | nDCG@10 |
+|---|---:|---:|---:|
+| BM25 | 0.77400 | 0.61862 | 0.65189 |
+| Dense | 0.78333 | 0.60472 | 0.64508 |
+| Equal RRF | 0.80589 | 0.64719 | 0.68165 |
+| Adaptive IDF-RRF | 0.81406 | 0.64468 | 0.68286 |
+
+### NFCorpus
+
+| Method | Recall@10 | MRR@10 | nDCG@10 |
+|---|---:|---:|---:|
+| BM25 | 0.15221 | 0.50974 | 0.30665 |
+| Dense | 0.15499 | 0.50765 | 0.31667 |
+| Equal RRF | 0.15850 | 0.54060 | 0.33270 |
+| Adaptive IDF-RRF | 0.16346 | 0.54507 | 0.33611 |
+
+Adaptive IDF-RRF improved Recall@10 over equal-weight RRF on both benchmarks. However, improvements were not consistent across all metrics. In particular, SciFact MRR@10 decreased slightly.
+
+The SciFact paired-bootstrap confidence intervals for the differences against equal-weight RRF included zero. Therefore, we do not claim statistically significant improvements across all metrics.
+
+## 5. Additional Experiments
+
+The repository contains implementations for:
+
+- Fixed-weight sensitivity analysis
+- Query-level improvement and regression analysis
+- Development-set parameter selection
+- Paired bootstrap confidence intervals
+- Detailed retrieval case studies
+- Multi-seed robustness evaluation
+- Cross-dataset transfer to NFCorpus
+- Adaptive-weight distribution analysis
+- Fixed-mean and shuffled-weight mechanism ablation
+
+These experiments examine not only retrieval effectiveness but also the limitations and stability of the proposed approach.
+
+## 6. Installation
+
+The experiments were run locally with Python 3.12.4.
+
+Install the dependencies:
+
+```bash
+pip install -r requirements.txt
+```
+
+Datasets are downloaded using the BEIR utilities. Model weights are obtained through SentenceTransformers.
+
+## 7. Reproducing the Experiments
+
+Run scripts from the repository root, in numerical order.
+
+```bash
+python 01_download_scifact.py
+python 02_bm25_retrieval.py
+python 03_dense_retrieval.py
+python 04_rrf_hybrid.py
+python 05_evaluate.py
+python 06_validate_metrics.py
+```
+
+These commands reproduce the original SciFact baseline experiments.
+
+For the extended experiments, continue with:
+
+```bash
+python 07_weighted_rrf.py
+python 08_query_analysis.py
+python 09_check_data_split.py
+python 10_prepare_train_rankings.py
+python 11_adaptive_rrf.py
+python 12_final_evaluation.py
+python 13_statistical_analysis.py
+python 14_detailed_case_study.py
+python 15_robustness_analysis.py
+python 16_cross_dataset.py
+python 17_weight_distribution.py
+python 18_mechanism_ablation.py
+```
+
+Later scripts depend on output files generated by earlier scripts. Run them from the repository root to preserve the expected relative paths.
+
+A fresh end-to-end reproduction from a newly cloned repository has not yet been independently verified.
+
+## 8. Limitations
+
+The study has several limitations:
+
+- Only two retrieval benchmarks were evaluated.
+- Only one pretrained dense embedding model was used.
+- The adaptive weighting function relies on a single mean-IDF feature.
+- Weight clipping is sensitive to cross-domain feature distributions.
+- Some observed improvements are small and statistically uncertain.
+- No downstream RAG answer quality was evaluated.
+- Some fixed-weight and mechanism-ablation experiments are exploratory or diagnostic rather than independent confirmatory tests.
+
+Query-adaptive retrieval fusion is an established research direction. This project presents an implementation and empirical investigation of a lightweight IDF-based extension rather than claiming to introduce the first adaptive fusion algorithm.
+
+## 9. Code Availability
+
+The source code and experimental scripts are available in this repository.
+
+The associated research report provides further methodological details, analysis, and discussion.
