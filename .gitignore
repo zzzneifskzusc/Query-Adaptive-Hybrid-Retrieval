@@ -1,0 +1,36 @@
+# Python virtual environments
+.venv/
+venv/
+
+# Python caches
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Local editor settings
+.vscode/
+
+# Downloaded datasets
+datasets/
+*.zip
+
+# Embeddings and model files
+*.npy
+*.npz
+models/
+
+# Credentials
+.env
+.env.*
+*.pem
+*.key
+
+# Large generated retrieval rankings
+results/bm25_results.json
+results/dense_results.json
+results/rrf_results.json
+results/train_rankings/*_results.json
+results/weighted_rrf/rankings_alpha_*.json
+results/final_evaluation/adaptive_rankings.json
+results/cross_dataset/nfcorpus_bm25_rankings.json
+results/cross_dataset/nfcorpus_dense_rankings.json
