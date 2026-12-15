@@ -36,9 +36,11 @@ where:
 
 The adaptive weight is calculated as:
 
+
 $$
-\alpha(q) = \operatorname{clip}\left(0.5+\beta\frac{\overline{\mathrm{IDF}}(q)-\mu}{\sigma},\,0.15,\,0.85\right)
+\alpha(q) = \min\left(0.85,\max\left(0.15,0.5+\beta\frac{\overline{\mathrm{IDF}}(q)-\mu}{\sigma}\right)\right)
 $$
+
 
 The parameter $\beta=0.2$ was selected using SciFact development data. The same parameter and normalization statistics were transferred to NFCorpus without tuning on its relevance labels.
 
